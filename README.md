@@ -1,6 +1,6 @@
 # 50/50 CLUB
 
-A Wild West saloon coin-flip game in 3D. Call heads or tails on a silver dollar, then cash out or push your luck up a five-step bounty ladder (1.2x → 4.0x). Collect sheriff-badge NFT passes from the Bounty Strongbox. Demo GEMS only, no real money.
+A Wild West saloon coin-flip game in 3D. Call heads or tails on a silver dollar, then cash out or push your luck up a five-step bounty ladder (1.2x → 4.0x). Collect sheriff-badge NFT passes from the Bounty Strongbox. Demo GEMS only, no real money: tap your balance to open the Frontier Bank and top up any amount (up to 1,000,000 per top-up) for free.
 
 Built with **TypeScript + Vite + Three.js**. All sound is synthesized live with the Web Audio API.
 

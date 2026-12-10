@@ -11,6 +11,7 @@ import { makeProof, sha256, simulate, toBinary32, crand, SIDE_NAME, type Side } 
 import { sfx, setMuted, unlockAudio } from './game/audio';
 import {
   NFTS, NFT_ORDER, RANKS, MAX_STREAK, PULL_COST, SHIELD_COOLDOWN, CASHBACK, ODDS, BET_OPTIONS,
+  TOPUP_MAX, BALANCE_MAX, TOPUP_PACKS,
   load, save, clearSave, defaults, ladderFor, payoutFor,
   type NftId, type HistoryEntry, type Outcome, type Round,
 } from './game/state';
@@ -220,6 +221,7 @@ import {
 
   function render() {
     renderHeader(); renderTrail(); renderPayout(); renderBets(); renderActions(); renderDrawer();
+    if (!$('bankModal').hidden) renderBank();
   }
 
   function updateTension() {
@@ -257,7 +259,7 @@ import {
     if (!S.round) {
       const bet = betAmount();
       if (bet < 1 || bet > S.balance) {
-        setStatus(S.balance < 1 ? 'Your pockets are empty — refill your demo GEMS.' : `Not enough GEMS for a ${fmt(bet)} stake.`, 'bad');
+        setStatus(S.balance < 1 ? 'Your pockets are empty: tap your balance to top up demo GEMS.' : `Not enough GEMS for a ${fmt(bet)} stake.`, 'bad');
         render(); return;
       }
       S.balance -= bet; S.stats.wagered += bet; S.stats.rounds++;
@@ -520,7 +522,81 @@ import {
     save(S); unlockAudio(); sfx.click();
     render();
   });
-  $('refillBtn').addEventListener('click', () => { S.balance += 1000; save(S); toast('+1,000 demo GEMS. The house is generous today.'); render(); });
+  // ---------- demo bank: top up any amount of play GEMS ----------
+  const parseAmt = (v: string) => Number(v.replace(/[^0-9]/g, '').slice(0, 10)) || 0;
+  const amtInput = $<HTMLInputElement>('topAmt');
+  let topAmount = 1000;
+  const room = () => Math.max(0, BALANCE_MAX - S.balance);
+
+  function setAmount(n: number, fromTyping = false) {
+    topAmount = Math.max(0, Math.min(TOPUP_MAX, Math.floor(n)));
+    if (!fromTyping || parseAmt(amtInput.value) > TOPUP_MAX) amtInput.value = topAmount ? fmt(topAmount) : '';
+    renderBank();
+  }
+  function bankError(): string {
+    if (busy) return 'Hold your horses: wait for the coin to land.';
+    if (!topAmount) return 'Type how many GEMS to add.';
+    if (!room()) return `Your purse is full (${fmt(BALANCE_MAX)} max).`;
+    return '';
+  }
+  function renderBank() {
+    $('bankBal').textContent = fmt(S.balance);
+    $('packs').innerHTML = TOPUP_PACKS.map((n, i) => `<button type="button" class="pack${n === topAmount ? ' on' : ''}" data-pack="${n}" aria-pressed="${n === topAmount}">
+      <span class="pack-coins" style="--n:${Math.min(5, i + 1)}">${'<i></i>'.repeat(Math.min(5, i + 1))}</span>
+      <b>${fmt(n)}</b><small>GEMS</small></button>`).join('');
+    const err = bankError();
+    const add = Math.min(topAmount, room());
+    $('topErr').textContent = err || (add < topAmount ? `Only ${fmt(add)} fits under the ${fmt(BALANCE_MAX)} cap.` : '');
+    $<HTMLButtonElement>('topBtn').disabled = !!err;
+    $('topMain').textContent = `ADD ${fmt(add || topAmount)} GEMS`;
+    $('topups').innerHTML = S.topups.length ? S.topups.map(t => {
+      const when = new Date(t.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `<li><b>+${fmt(t.amount)}</b><span>${when}</span></li>`;
+    }).join('') : '<li class="h-empty">No top-ups yet.</li>';
+    $('topTotal').textContent = S.stats.toppedUp ? `Total added so far: ${fmt(S.stats.toppedUp)} demo GEMS` : '';
+  }
+  function openBank() {
+    unlockAudio(); sfx.click();
+    renderBank();
+    $('bankModal').hidden = false;
+    // only grab focus with a mouse: on phones it would pop the keyboard over the packs
+    if (matchMedia('(pointer: fine)').matches) { amtInput.focus({ preventScroll: true }); amtInput.select(); }
+    else ($('bankModal').querySelector('.x') as HTMLElement).focus({ preventScroll: true });
+  }
+  function closeBank() { $('bankModal').hidden = true; }
+  function topUp() {
+    if (bankError()) { renderBank(); return; }
+    const add = Math.min(topAmount, room());
+    S.balance += add;
+    S.stats.toppedUp += add;
+    S.topups.unshift({ t: Date.now(), amount: add });
+    S.topups = S.topups.slice(0, 20);
+    save(S);
+    sfx.land(1.2); setTimeout(() => sfx.land(0.7), 110);
+    const pop = $('bankPop');
+    pop.classList.remove('show'); void pop.offsetWidth;
+    pop.textContent = `+${fmt(add)}`; pop.classList.add('show');
+    const bb = $('bankBal'); bb.classList.remove('bump'); void bb.offsetWidth; bb.classList.add('bump');
+    render();
+    if (lostStep < 0 && !S.round) setStatus('Fresh GEMS in the purse. Pick your stake, then call it, partner.', 'gold');
+  }
+
+  $('balanceBtn').addEventListener('click', openBank);
+  $('refillBtn').addEventListener('click', openBank);
+  $('bankModal').addEventListener('click', e => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-close]')) { closeBank(); return; }
+    const pack = t.closest<HTMLElement>('[data-pack]');
+    if (pack) { sfx.click(); setAmount(Number(pack.dataset.pack)); return; }
+    const step = t.closest<HTMLElement>('[data-step]');
+    if (step) { sfx.click(); setAmount(topAmount + Number(step.dataset.step)); return; }
+    const q = t.closest<HTMLElement>('[data-add]');
+    if (q) { sfx.click(); setAmount(q.dataset.add === '0' ? 0 : topAmount + Number(q.dataset.add)); }
+  });
+  amtInput.addEventListener('input', () => setAmount(parseAmt(amtInput.value), true));
+  amtInput.addEventListener('blur', () => { amtInput.value = topAmount ? fmt(topAmount) : ''; });
+  amtInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); topUp(); } });
+  $('topBtn').addEventListener('click', topUp);
 
   $('muteBtn').addEventListener('click', () => {
     S.muted = !S.muted; save(S); unlockAudio(); setMuted(S.muted); updateTension(); renderHeader();
@@ -577,12 +653,13 @@ import {
   addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (!$('fairModal').hidden) $('fairModal').hidden = true;
+      else if (!$('bankModal').hidden) closeBank();
       else if (!$('revealModal').hidden) $('revealClose').click();
       else closeDrawer();
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (!$('fairModal').hidden || !$('revealModal').hidden) return;
+    if (!$('fairModal').hidden || !$('revealModal').hidden || !$('bankModal').hidden) return;
     const k = e.key.toLowerCase();
     if (k === 'h' || k === 't') { e.preventDefault(); flip(k === 'h' ? 'H' : 'T'); }
     else if (k === 'c') { e.preventDefault(); claim(); }

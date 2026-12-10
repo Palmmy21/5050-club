@@ -36,6 +36,10 @@ export const MAX_STREAK = 5;
 export const PULL_COST = 500;
 export const SHIELD_COOLDOWN = 3; // rounds until the badge is re-forged
 export const START_BALANCE = 1000;
+/** Demo top-up limits: play money only, these just keep the numbers readable. */
+export const TOPUP_MAX = 1_000_000;
+export const BALANCE_MAX = 999_999_999;
+export const TOPUP_PACKS = [100, 500, 1_000, 5_000, 10_000, 50_000];
 export const CASHBACK: Record<NftId, number> = { drifter: 150, sheriff: 300, legend: 600 };
 export const ODDS: [NftId, number][] = [['legend', 0.15], ['sheriff', 0.40], ['drifter', 0.45]];
 export const BET_OPTIONS: (number | 'max')[] = [10, 50, 100, 250, 'max'];
@@ -52,6 +56,7 @@ export interface Round { bet: number; streak: number }
 export interface Stats {
   flips: number; heads: number; tails: number; wins: number; losses: number; rounds: number;
   claims: number; claimed: number; wagered: number; bestStreak: number; biggest: number; shields: number; pulls: number;
+  toppedUp: number;
 }
 
 export interface GameState {
@@ -66,7 +71,10 @@ export interface GameState {
   history: HistoryEntry[];
   round: Round | null;
   nonce: number;
+  topups: TopUp[];
 }
+
+export interface TopUp { t: number; amount: number }
 
 const KEY = 'fiftyfifty-club:wildwest:v1';
 
@@ -74,8 +82,8 @@ export function defaults(): GameState {
   return {
     v: 1, balance: START_BALANCE, unlocked: { drifter: true }, equipped: 'drifter', bet: 50, muted: false,
     shield: { ready: true, cd: 0 },
-    stats: { flips: 0, heads: 0, tails: 0, wins: 0, losses: 0, rounds: 0, claims: 0, claimed: 0, wagered: 0, bestStreak: 0, biggest: 0, shields: 0, pulls: 0 },
-    history: [], round: null, nonce: 0,
+    stats: { flips: 0, heads: 0, tails: 0, wins: 0, losses: 0, rounds: 0, claims: 0, claimed: 0, wagered: 0, bestStreak: 0, biggest: 0, shields: 0, pulls: 0, toppedUp: 0 },
+    history: [], round: null, nonce: 0, topups: [],
   };
 }
 
@@ -91,6 +99,7 @@ export function load(): GameState {
       shield: { ...d.shield, ...(s.shield || {}) },
       stats: { ...d.stats, ...(s.stats || {}) },
       history: Array.isArray(s.history) ? s.history.slice(0, 50) : [],
+      topups: Array.isArray(s.topups) ? s.topups.slice(0, 20) : [],
     };
     if (!NFTS[st.equipped] || !st.unlocked[st.equipped]) st.equipped = 'drifter';
     if (typeof st.balance !== 'number' || !isFinite(st.balance)) st.balance = START_BALANCE;
