@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Device preview</title>
+  <!-- Dev-only helper: open http://localhost:5173/devices.html to see phone layouts side by side. Not part of the build. -->
+  <style>
+    body { margin: 0; padding: 16px; background: #111; color: #ccc; font: 13px system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+    figure { margin: 0; }
+    figcaption { margin-bottom: 6px; }
+    .frame { overflow: hidden; border: 2px solid #444; border-radius: 18px; }
+    iframe { border: 0; transform-origin: 0 0; display: block; }
+  </style>
+</head>
+<body>
+  <script>
+    const scale = +(new URLSearchParams(location.search).get('s') || 0.62);
+    const devices = [['Phone 390×844', 390, 844], ['Small phone 360×640', 360, 640], ['Landscape 844×390', 844, 390]];
+    for (const [name, w, h] of devices) {
+      const f = document.createElement('figure');
+      f.innerHTML = `<figcaption>${name}</figcaption><div class="frame" style="width:${w * scale}px;height:${h * scale}px"><iframe src="/" width="${w}" height="${h}" style="transform:scale(${scale})"></iframe></div>`;
+      document.body.appendChild(f);
+    }
+  </script>
+</body>
+</html>

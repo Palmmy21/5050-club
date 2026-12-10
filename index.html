@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0f0a" />
+  <title>50/50 CLUB</title>
+  <meta name="claude:search" content="50/50 CLUB is a Wild West saloon coin-flip game in 3D: call heads or tails on a silver dollar, then cash out or push your luck up a five-step bounty ladder from 1.2x to 4.0x. It has collectible sheriff-badge passes from a strongbox, a provably fair inspector showing the raw random number and its SHA-256 hash, and plays with demo gems only. Sunset desert, poker table, cowboy hat and lantern." />
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="vignette" id="vignette"></div>
+  <div class="letterbox top" id="lbTop"></div>
+  <div class="letterbox bottom" id="lbBot"></div>
+
+  <div class="loading" id="loading"><div class="load-star">★</div><div>Saddling up…</div></div>
+
+  <header class="hud-top">
+    <div class="brand">
+      <span class="brand-star">★</span>
+      <span class="brand-name">50/50 <em>CLUB</em></span>
+    </div>
+    <div class="hud-right">
+      <div class="balance" title="Demo GEMS balance">
+        <svg viewBox="0 0 24 24" class="nugget" aria-hidden="true"><path d="M5 9l4-5h6l4 5-7 11z" /><path d="M5 9h14M9 4l3 5 3-5M12 9v11" class="facet" /></svg>
+        <span id="balance">1,000</span><small>GEMS</small>
+      </div>
+      <button class="chip-btn nft-badge" id="nftBadge" type="button" title="Equipped pass — open saddlebag">
+        <span class="badge-dot" id="nftDot"></span><span id="nftName">Drifter Pass</span>
+      </button>
+      <button class="chip-btn" id="fairBtn" type="button" title="Provably fair inspector">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z" /><path d="M8.5 12l2.5 2.5 4.5-5" class="tick" /></svg>
+        <span class="lbl">Provably Fair</span>
+      </button>
+      <button class="chip-btn icon bag-mini" id="bagMini" type="button" aria-label="Open saddlebag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13z" /><path d="M8 8V6a4 4 0 0 1 8 0v2" /></svg>
+      </button>
+      <button class="chip-btn icon" id="muteBtn" type="button" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true" id="muteIcon"></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="trail" aria-label="Bounty ladder">
+    <div class="trail-rope"><div class="trail-fill" id="trailFill"></div></div>
+    <ol class="trail-steps" id="trail"></ol>
+    <div class="trail-meta">
+      <span id="goal">Win 5 in a row to become a Legend (4.0x)</span>
+      <span class="shield" id="shieldTag" hidden></span>
+    </div>
+  </section>
+
+  <div class="stamp" id="stamp" aria-live="polite"></div>
+  <div class="callout" id="callout"></div>
+
+  <section class="console" id="console" aria-label="Game controls">
+    <div class="payout">
+      <div class="payout-label" id="payoutLabel">Potential payout</div>
+      <div class="payout-value"><span id="payoutValue">60</span><small>GEMS</small></div>
+      <div class="payout-sub" id="payoutSub"></div>
+    </div>
+    <p class="status" id="status" aria-live="polite">Pick your stake, then call it, partner.</p>
+
+    <div class="bets" id="betRow">
+      <div class="bets-head"><span>Stake</span><button type="button" class="link" id="refillBtn" hidden>Refill 1,000 demo GEMS</button></div>
+      <div class="bet-chips" id="betChips"></div>
+    </div>
+
+    <div class="actions">
+      <div class="group pick" id="pickGroup">
+        <button class="btn heads" id="headsBtn" type="button"><span class="btn-main">HEADS</span><span class="btn-sub">“50” · key H</span></button>
+        <button class="btn tails" id="tailsBtn" type="button"><span class="btn-main">TAILS</span><span class="btn-sub">“CLUB” · key T</span></button>
+      </div>
+      <div class="group decide" id="decideGroup" hidden>
+        <button class="btn claim" id="claimBtn" type="button"><span class="btn-main" id="claimMain">CASH OUT</span><span class="btn-sub" id="claimSub">key C</span></button>
+        <div class="push-row">
+          <button class="btn push" id="pushH" type="button"><i class="hold"></i><span class="btn-main">PUSH · HEADS</span><span class="btn-sub" id="pushSubH"></span></button>
+          <button class="btn push" id="pushT" type="button"><i class="hold"></i><span class="btn-main">PUSH · TAILS</span><span class="btn-sub" id="pushSubT"></span></button>
+        </div>
+      </div>
+    </div>
+    <p class="fine">Demo GEMS only · no real money · every flip is a true 50/50</p>
+  </section>
+
+  <button class="bag-btn" id="bagBtn" type="button" aria-controls="drawer" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13z" /><path d="M8 8V6a4 4 0 0 1 8 0v2" /><path d="M9 13h6" /></svg>
+    <span>Saddlebag</span>
+  </button>
+
+  <aside class="drawer" id="drawer" aria-label="Saddlebag">
+    <div class="drawer-head">
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab on" data-tab="passes" type="button">Passes</button>
+        <button role="tab" class="tab" data-tab="box" type="button">Strongbox</button>
+        <button role="tab" class="tab" data-tab="history" type="button">History</button>
+      </div>
+      <button class="x" id="drawerClose" type="button" aria-label="Close saddlebag">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="panel" data-panel="passes">
+        <p class="panel-note">Equip one pass at a time. Passes lock while a round is live.</p>
+        <div class="passes" id="passes"></div>
+      </div>
+      <div class="panel" data-panel="box" hidden>
+        <div class="box-hero">
+          <div class="chest small" aria-hidden="true"><div class="chest-lid"></div><div class="chest-body"></div><div class="chest-lock"></div></div>
+          <div>
+            <h3>Bounty Strongbox</h3>
+            <p>Crack one open for <b>500 GEMS</b> and win a random pass. Already own it? You get GEMS back.</p>
+          </div>
+        </div>
+        <table class="odds">
+          <thead><tr><th>Pass</th><th>Chance</th><th>If duplicate</th></tr></thead>
+          <tbody id="oddsBody"></tbody>
+        </table>
+        <button class="btn gold wide" id="pullBtn" type="button"><span class="btn-main">CRACK IT OPEN · 500</span></button>
+        <p class="panel-note">Odds are drawn with the same crypto random source as the coin.</p>
+      </div>
+      <div class="panel" data-panel="history" hidden>
+        <ul class="history" id="history"></ul>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <div class="stats" id="stats"></div>
+      <button class="link danger" id="resetBtn" type="button">Reset demo data</button>
+    </div>
+  </aside>
+
+  <div class="modal" id="fairModal" hidden>
+    <div class="modal-bg" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fairTitle">
+      <div class="modal-head">
+        <h2 id="fairTitle">Assay Office · Provably Fair</h2>
+        <button class="x" data-close type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <section class="sec">
+          <h4>The whole rule</h4>
+          <pre class="code"><code>const raw  = crypto.getRandomValues(new Uint32Array(1))[0];
+const side = (raw &amp; 1) === 0 ? 'HEADS' : 'TAILS';</code></pre>
+          <p class="muted">One draw from your browser's cryptographic random generator. The last bit decides: 0 is heads, 1 is tails. Nothing reads your pick, your streak or your balance before the coin is decided, and the toss animation only plays out a result that already exists.</p>
+        </section>
+        <section class="sec" id="fairFlip">
+          <h4 id="fTitle">Latest flip</h4>
+          <p class="muted" id="fEmpty">No flips yet. Toss the coin and its proof shows up here.</p>
+          <div id="fData" hidden>
+            <div class="kv"><span>Raw uint32</span><code id="fRaw"></code></div>
+            <div class="kv"><span>32-bit binary</span><code class="bin" id="fBin"></code></div>
+            <div class="kv"><span>Deciding bit</span><span id="fBit"></span></div>
+            <div class="kv"><span>Hashed string</span><code id="fInput"></code></div>
+            <div class="kv"><span>SHA-256</span><code id="fHash"></code></div>
+            <div class="row">
+              <button class="btn small" id="fCopy" type="button"><span class="btn-main">Copy hash</span></button>
+              <button class="btn small" id="fVerify" type="button"><span class="btn-main">Recompute hash</span></button>
+              <span id="fVerifyOut" class="verify"></span>
+            </div>
+          </div>
+        </section>
+        <section class="sec">
+          <h4>Verify fairness</h4>
+          <button class="btn gold" id="simBtn" type="button"><span class="btn-main">Simulate 1,000 flips</span></button>
+          <div class="sim" id="simOut" hidden>
+            <div class="simbar"><div class="sb-h" id="sbH"></div><div class="sb-t" id="sbT"></div></div>
+            <div class="sim-legend"><span id="simH"></span><span id="simT"></span></div>
+            <p class="muted" id="simNote"></p>
+          </div>
+          <p class="muted" id="sessionSplit"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal reveal" id="revealModal" hidden>
+    <div class="modal-bg"></div>
+    <div class="reveal-stage" id="revealStage">
+      <div class="rays" id="rays"></div>
+      <div class="chest big" id="chest" aria-hidden="true"><div class="chest-lid"></div><div class="chest-body"></div><div class="chest-lock"></div><div class="chest-glow"></div></div>
+      <div class="reveal-card" id="revealCard"></div>
+      <div class="reveal-actions" id="revealActions" hidden>
+        <button class="btn gold" id="revealEquip" type="button"><span class="btn-main">EQUIP</span></button>
+        <button class="btn" id="revealClose" type="button"><span class="btn-main">CLOSE</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
