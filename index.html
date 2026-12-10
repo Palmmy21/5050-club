@@ -13,7 +13,24 @@
   <div class="letterbox top" id="lbTop"></div>
   <div class="letterbox bottom" id="lbBot"></div>
 
-  <div class="loading" id="loading"><div class="load-star">★</div><div>Saddling up…</div></div>
+  <div class="loading" id="loading" role="progressbar" aria-label="Loading 50/50 CLUB" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="load-bg" aria-hidden="true"></div>
+    <img class="load-poster" id="loadPoster" alt="50/50 CLUB: Wild West Showdown" />
+    <div class="load-dust" aria-hidden="true"></div>
+    <div class="load-ui">
+      <div class="load-coin-wrap" aria-hidden="true">
+        <div class="load-coin" id="loadCoin">
+          <div class="coin-edge" id="coinEdge"></div>
+          <div class="coin-face front"><div class="coin-fill"></div><div class="coin-rim"></div><span class="coin-star">★</span><span class="coin-num">50</span><span class="coin-arc">HEADS</span></div>
+          <div class="coin-face back"><div class="coin-fill"></div><div class="coin-rim"></div><span class="coin-club">CLUB</span><span class="coin-arc">★ 50/50 ★</span></div>
+        </div>
+        <div class="coin-shadow"></div>
+      </div>
+      <div class="load-meter"><div class="load-bar"><i></i></div><span class="load-pct" id="loadPct">0%</span></div>
+      <p class="load-tip in" id="loadTip">Saddling up…</p>
+      <button class="btn gold load-enter" id="enterBtn" type="button" hidden><span class="btn-main">ENTER THE SALOON</span><span class="btn-sub">tap or press Enter</span></button>
+    </div>
+  </div>
 
   <header class="hud-top">
     <div class="brand">

@@ -27,6 +27,8 @@ npm run build    # dist/index.html: one self-contained file, works offline
 
 | Path | What it does |
 | --- | --- |
+| `src/loader.ts` | Loading screen: poster backdrop, gold coin that fills as the game loads, "Enter the saloon" |
+| `src/assets/poster.webp` | Key art used on the loading screen |
 | `src/main.ts` | Game flow, HUD, drawer, modals, input |
 | `src/game/rng.ts` | CSPRNG coin toss, SHA-256, 1,000-flip simulator |
 | `src/game/state.ts` | Rules: ladder, NFT passes, payouts, localStorage save |

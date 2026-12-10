@@ -4,6 +4,7 @@ import '@fontsource/oswald/500.css';
 import '@fontsource/oswald/600.css';
 import '@fontsource/oswald/700.css';
 import './style.css';
+import { track, entered } from './loader';
 
 import { World } from './scene/world';
 import { makeProof, sha256, simulate, toBinary32, crand, SIDE_NAME, type Side } from './game/rng';
@@ -598,11 +599,17 @@ import {
   const fontsReady = Promise.all([
     document.fonts.load('100px "Rye"'), document.fonts.load('500 40px "Oswald"'), document.fonts.load('600 40px "Oswald"'),
   ]).catch(() => undefined);
-  Promise.race([fontsReady, wait(2500)]).then(() => {
+  const skinsReady = track('fonts', 3, Promise.race([fontsReady, wait(2500)])).then(async () => {
     previews.clear();
     world.refreshSkins(S.equipped);
     renderDrawer();
-    $('loading').classList.add('done');
+    // let the scene draw a couple of frames with the final skins before revealing it
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+  track('scene', 3, skinsReady);
+  entered.then(() => {
+    unlockAudio();
+    sfx.land();
     if (innerWidth >= 1280) openDrawer('passes');
   });
 }
